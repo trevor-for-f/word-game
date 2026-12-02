@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexiChain — Chain Words, Link Letters</title>
+<style>
+  :root {
+    --ink: #141824;
+    --paper: #f7f1de;
+    --paper-dim: #efe6c8;
+    --gold: #f5b942;
+    --gold-deep: #d98e04;
+    --green: #2f9e6e;
+    --green-bright: #35c48a;
+    --red: #d64545;
+    --tile: #fffaf0;
+    --tile-ink: #232838;
+    --muted: #8a8fa3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--ink); }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+  #app { max-width: 1080px; margin: 0 auto; padding: 18px 22px 28px; }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .logo { font-size: 34px; font-weight: 900; letter-spacing: 2px; color: var(--gold); }
+  .logo em { font-style: normal; color: var(--paper); }
+  .tagline { color: var(--muted); font-size: 15px; }
+  .spacer { flex: 1; }
+  .best { font-size: 14px; color: var(--muted); }
+  .best b { color: var(--gold); font-size: 18px; }
+  button { font: inherit; cursor: pointer; border: none; }
+  .icon-btn {
+    background: #232838; color: var(--paper); border-radius: 10px;
+    padding: 8px 12px; font-size: 15px;
+  }
+  .icon-btn:hover { background: #2e3450; }
+
+  /* ---- shared panels ---- */
+  .panel {
+    background: #1d2233; border: 1px solid #2c3348; border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .hidden { display: none !important; }
+
+  /* ---- title screen ---- */
+  #screen-title { text-align: center; padding-top: 26px; }
+  #screen-title h1 { font-size: 58px; margin: 6px 0 2px; letter-spacing: 3px; }
+  #screen-title h1 .lexi { color: var(--gold); }
+  #screen-title .hook { font-size: 19px; color: var(--paper-dim); margin: 4px 0 20px; }
+  .twist {
+    display: inline-block; background: #2a2113; border: 1px solid var(--gold-deep);
+    color: var(--gold); border-radius: 999px; padding: 8px 18px; font-size: 16px;
+    font-weight: 700; margin-bottom: 22px;
+  }
+  .rules {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    text-align: left; margin-bottom: 22px;
+  }
+  .rules h3 { margin: 0 0 8px; font-size: 15px; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; }
+  .rules p, .rules li { font-size: 14.5px; line-height: 1.55; color: #d8dcea; margin: 0; }
+  .rules ul { margin: 0; padding-left: 18px; }
+  .modes { display: flex; gap: 14px; justify-content: center; margin-bottom: 14px; }
+  .mode-btn {
+    background: var(--gold); color: #231a05; font-weight: 800; font-size: 19px;
+    border-radius: 14px; padding: 14px 26px; min-width: 210px;
+    box-shadow: 0 4px 0 var(--gold-deep);
+  }
+  .mode-btn small { display: block; font-weight: 600; font-size: 13px; margin-top: 3px; }
+  .mode-btn:hover { filter: brightness(1.07); }
+  .mode-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-deep); }
+  .mode-btn.alt { background: #2f9e6e; color: #04150d; box-shadow: 0 4px 0 #1e6b47; }
+  .mode-btn.alt:active { box-shadow: 0 1px 0 #1e6b47; }
+  .fine { color: var(--muted); font-size: 13px; }
+
+  /* ---- play screen ---- */
+  #screen-play { display: grid; grid-template-columns: 460px 1fr; gap: 18px; margin-top: 16px; align-items: start; }
+  .hud { display: flex; gap: 10px; margin-bottom: 12px; }
+  .stat { flex: 1; background: #1d2233; border: 1px solid #2c3348; border-radius: 12px; padding: 8px 10px; text-align: center; }
+  .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .stat .v { font-size: 24px; font-weight: 800; line-height: 1.15; }
+  .stat .v.gold { color: var(--gold); }
+  .timer-wrap { margin-bottom: 12px; }
+  .timer-bar { height: 12px; background: #2a3049; border-radius: 999px; overflow: hidden; }
+  .timer-fill { height: 100%; background: var(--green-bright); border-radius: 999px; transition: width 0.2s linear; }
+  .timer-fill.low { background: var(--red); }
+  .timer-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .timer-label b { color: var(--paper); }
+  .chain-banner {
+    background: #2a2113; border: 1px solid var(--gold-deep); border-radius: 12px;
+    padding: 10px 14px; font-size: 17px; font-weight: 700; text-align: center; margin-bottom: 12px;
+  }
+  .chain-banner .big { color: var(--gold); font-size: 24px; }
+  .board {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    background: #232838; padding: 10px; border-radius: 16px;
+  }
+  .tile {
+    aspect-ratio: 1; border-radius: 12px; background: var(--tile); color: var(--tile-ink);
+    font-size: 30px; font-weight: 800; position: relative;
+    box-shadow: 0 3px 0 #b9ad8b; transition: transform 0.06s ease, background 0.12s ease;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .tile:hover { transform: translateY(-2px); }
+  .tile .val { position: absolute; right: 6px; bottom: 4px; font-size: 11px; color: #8a7d5a; font-weight: 700; }
+  .tile.star { background: linear-gradient(160deg, #ffe9a8, #f5b942); }
+  .tile.star::after {
+    content: "★"; position: absolute; left: 5px; top: 2px; font-size: 12px; color: #8a5c00;
+  }
+  .tile.chain-letter { outline: 3px solid var(--gold); outline-offset: -3px; }
+  .tile.in-path { background: var(--green); color: #fff; box-shadow: 0 3px 0 #1e6b47; }
+  .tile.in-path .val { color: #cdeeda; }
+  .tile.in-path .order {
+    position: absolute; left: 5px; top: 2px; font-size: 12px; font-weight: 800; color: #d9f7e8;
+  }
+  .tile.flash-bad { animation: shake 0.3s ease; background: #f3b0b0; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .tray { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+  .current-word {
+    flex: 1; background: #1d2233; border: 1px dashed #3a4260; border-radius: 12px;
+    min-height: 52px; display: flex; align-items: center; justify-content: center;
+    font-size: 26px; font-weight: 800; letter-spacing: 4px; color: var(--gold);
+  }
+  .current-word.empty { color: var(--muted); font-size: 15px; letter-spacing: 1px; font-weight: 600; }
+  .tray-btn {
+    border-radius: 12px; padding: 0 18px; font-weight: 800; font-size: 17px;
+  }
+  .tray-btn.submit { background: var(--green); color: #fff; box-shadow: 0 3px 0 #1e6b47; }
+  .tray-btn.clear { background: #2a3049; color: var(--paper); }
+  .tray-btn.shuffle { background: #2a3049; color: var(--paper); font-size: 14px; }
+  .message {
+    margin-top: 12px; min-height: 24px; text-align: center; font-size: 16px; font-weight: 700;
+  }
+  .message.good { color: var(--green-bright); }
+  .message.bad { color: #ff7b7b; }
+  .message.info { color: var(--muted); }
+  .side h2 { margin: 0 0 4px; font-size: 15px; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; }
+  .side .hint { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
+  .found { list-style: none; margin: 0; padding: 0; max-height: 250px; overflow: auto; }
+  .found li {
+    display: flex; justify-content: space-between; padding: 7px 4px;
+    border-bottom: 1px solid #2c3348; font-size: 15px;
+  }
+  .found li .w { font-weight: 800; letter-spacing: 2px; }
+  .found li .p { color: var(--gold); font-weight: 700; }
+  .found li .c { color: var(--muted); font-size: 12px; }
+  .found-empty { color: var(--muted); font-size: 14px; }
+  .scoring { font-size: 13.5px; color: #c6cbdd; line-height: 1.6; margin: 0; }
+  .scoring b { color: var(--gold); }
+
+  /* ---- game over screen ---- */
+  #screen-over { text-align: center; padding-top: 30px; }
+  #screen-over h1 { font-size: 46px; margin: 0 0 4px; }
+  #screen-over .new-best {
+    display: inline-block; background: var(--gold); color: #231a05; font-weight: 800;
+    border-radius: 999px; padding: 6px 16px; margin-bottom: 14px;
+  }
+  .final-score { font-size: 84px; font-weight: 900; color: var(--gold); line-height: 1; }
+  .final-label { color: var(--muted); text-transform: uppercase; letter-spacing: 2px; font-size: 13px; }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    max-width: 720px; margin: 22px auto;
+  }
+  .stats-grid .stat .v { font-size: 28px; }
+  .over-words { max-width: 720px; margin: 0 auto 22px; text-align: left; }
+  .over-words .found { max-height: 180px; }
+  .over-actions { display: flex; gap: 12px; justify-content: center; }
+  @media (max-width: 760px) {
+    #screen-play { grid-template-columns: 1fr; }
+    .rules { grid-template-columns: 1fr; }
+    #screen-title h1 { font-size: 42px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">LEXI<em>CHAIN</em></div>
+    <div class="tagline">Chain words. Link letters. Beat the clock.</div>
+    <div class="spacer"></div>
+    <div class="best">Best <b id="best-score">0</b></div>
+    <button class="icon-btn" id="mute-btn" title="Mute (M)">🔊 Sound</button>
+  </header>
+
+  <!-- Title / how-to-play -->
+  <section id="screen-title">
+    <h1><span class="lexi">LEXI</span>CHAIN</h1>
+    <p class="hook">A word game with one twist that changes everything.</p>
+    <div class="twist">🔗 Every word must start with the last letter of the word before it.</div>
+    <div class="rules">
+      <div class="panel">
+        <h3>How to play</h3>
+        <p>Click or drag across touching letters (up, down, sideways or diagonal) to spell a word of 3+ letters, then press ✓ or Enter. The gold letters are the ones your next word must start with.</p>
+      </div>
+      <div class="panel">
+        <h3>Scoring</h3>
+        <ul>
+          <li>Letters score like Scrabble — J, Q, X, Z are worth 8–10.</li>
+          <li>★ star tiles double a letter. Long words earn bonuses.</li>
+          <li>Every word in a row multiplies the next: chain ×1.25, ×1.50…</li>
+          <li>Each word adds seconds. Every 4 words: level up, +10s, fresh board.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Controls</h3>
+        <ul>
+          <li>Mouse / touch: tap or drag tiles.</li>
+          <li>Keyboard: type letters, Enter to submit, Backspace to undo, Esc to clear.</li>
+          <li>⟳ Shuffle rebuilds the board for 5 seconds.</li>
+          <li>M mutes the sounds.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="modes">
+      <button class="mode-btn" id="play-classic">▶ Classic · 90s<small>Relaxed round, +4s a word</small></button>
+      <button class="mode-btn alt" id="play-blitz">⚡ Blitz · 45s<small>Sprint round, +3s a word</small></button>
+    </div>
+    <p class="fine">Original game · no network · your best score is saved on this device.</p>
+  </section>
+
+  <!-- Play -->
+  <section id="screen-play" class="hidden">
+    <div>
+      <div class="hud">
+        <div class="stat"><div class="k">Score</div><div class="v gold" id="hud-score">0</div></div>
+        <div class="stat"><div class="k">Chain</div><div class="v" id="hud-chain">×1.00</div></div>
+        <div class="stat"><div class="k">Level</div><div class="v" id="hud-level">1</div></div>
+        <div class="stat"><div class="k">Words</div><div class="v" id="hud-words">0</div></div>
+      </div>
+      <div class="timer-wrap">
+        <div class="timer-bar"><div class="timer-fill" id="timer-fill" style="width:100%"></div></div>
+        <div class="timer-label"><span id="timer-mode">Classic</span><span><b id="timer-secs">90</b>s left</span></div>
+      </div>
+      <div class="chain-banner" id="chain-banner">Spell any word to open the chain!</div>
+      <div class="board" id="board" aria-label="Letter board"></div>
+      <div class="tray">
+        <div class="current-word empty" id="current-word">tap letters to spell…</div>
+        <button class="tray-btn submit" id="submit-word" title="Submit word (Enter)">✓</button>
+        <button class="tray-btn clear" id="clear-word" title="Clear (Esc)">✕</button>
+        <button class="tray-btn shuffle" id="shuffle-board" title="Shuffle board (−5s)">⟳ Shuffle</button>
+      </div>
+      <div class="message info" id="message"></div>
+    </div>
+    <div class="side panel">
+      <h2>Your chain</h2>
+      <p class="hint">Each word hands its last letter to the next one. A long chain is where the big points live — keep it alive.</p>
+      <ul class="found" id="found-list"></ul>
+      <p class="found-empty" id="found-empty">No words yet — open the chain!</p>
+      <h2 style="margin-top:18px">Scoring</h2>
+      <p class="scoring">Letter values: <b>A E I O N R S T L U = 1</b> · <b>D G = 2</b> · <b>B C M P = 3</b> · <b>F H V W Y = 4</b> · <b>K = 5</b> · <b>J X = 8</b> · <b>Q Z = 10</b><br>
+      Word bonus: 5 letters <b>+5</b> · 6 letters <b>+10</b> · 7 letters <b>+15</b> · 8 letters <b>+25</b><br>
+      Chain multiplier grows <b>+25%</b> with every linked word.</p>
+    </div>
+  </section>
+
+  <!-- Game over -->
+  <section id="screen-over" class="hidden">
+    <h1>⏱ Time's up!</h1>
+    <div class="new-best hidden" id="new-best">★ New best score! ★</div>
+    <div class="final-score" id="final-score">0</div>
+    <div class="final-label">points</div>
+    <div class="stats-grid">
+      <div class="stat"><div class="k">Words</div><div class="v" id="stat-words">0</div></div>
+      <div class="stat"><div class="k">Longest word</div><div class="v" id="stat-longest">—</div></div>
+      <div class="stat"><div class="k">Best chain</div><div class="v" id="stat-chain">0</div></div>
+      <div class="stat"><div class="k">Level reached</div><div class="v" id="stat-level">1</div></div>
+    </div>
+    <div class="over-words panel">
+      <h2 style="margin:0 0 6px">Your chain</h2>
+      <ul class="found" id="over-list"></ul>
+    </div>
+    <div class="over-actions">
+      <button class="mode-btn" id="play-again">↻ Play again</button>
+      <button class="mode-btn alt" id="back-title">☰ How to play</button>
+    </div>
+  </section>
+</div>
+<p id="status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
